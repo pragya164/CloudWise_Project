@@ -200,7 +200,7 @@ npm run build
 - **Live Application:** https://cloudwise-project-puce.vercel.app/
 - **Health Check:** https://cloudwise-project-puce.vercel.app/health
 - **GitHub Repository:** https://github.com/pragya164/CloudWise_Project
-- **Demo Video:** [Add your 2–3 minute demo video link]
+- **Demo Video:** [Watch CloudWise Demo](https://drive.google.com/file/d/1ZqdhP_gwp-JKfy7ifrUq7P4OszsBIDfY/view?usp=sharing)
 - **Architecture Diagram:** [View CloudWise Architecture Diagram](CloudWise_Architecture_Diagram.png)
 
 ## 10. Limitations
