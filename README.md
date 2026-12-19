@@ -1,36 +1,41 @@
-ṇThis is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CloudWise – Smart Cloud Workload Advisor
+
+CloudWise is an academic cloud workload advisor that helps users compare cloud service models, estimate monthly costs, and simulate elastic scaling.
+
+## Features
+
+- Workload Input with 24-hour traffic patterns
+- Smart Cloud Model Recommendation
+- Monthly Cost Comparison
+- Elasticity Simulator
+- Saved Scenarios
+- Scenario Comparison
+- Recommendation Methodology
+
+## Technology Stack
+
+- Next.js 16
+- React
+- TypeScript
+- Tailwind CSS
+- LocalStorage
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies:
 
-```bash
+npm install
+
+Run development server:
+
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+npm run build
 
-## Learn More
+## Note
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This project uses a fictional ABES Cloud rate card for academic simulation. Saved scenarios are stored in browser LocalStorage.
