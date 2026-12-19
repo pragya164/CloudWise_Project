@@ -140,6 +140,12 @@ The project uses free-tier services and does not require paid cloud infrastructu
 
 The database connection string is stored securely as an environment variable and is not committed to GitHub.
 
+### Deployment Proof
+
+- **Vercel Free Plan:** [View Screenshot](vercel-free-plan.png.jpeg)
+- **Neon Free Plan:** [View Screenshot](Neon-free-plan.png.jpeg)
+- **Live Backend Health Check:** [Check API](https://cloudwise-project-puce.vercel.app/health)
+
 ## 7. Scaling to 800 Users
 
 CloudWise can be extended to support approximately 800 concurrent users through:
