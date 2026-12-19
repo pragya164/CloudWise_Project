@@ -4,7 +4,7 @@
 
 - **Project Name:** CloudWise – Smart Cloud Workload Advisor
 - **Student Name:** Pragya Singh
-- **Roll Number:** [2500320100831]
+- **Roll Number:** 2500320100831
 - **Section:** CSE 26
 - **Problem Statement:** Problem 2 – Cloud Workload Advisor
 - **Project Summary:** A smart workload advisor that recommends cloud models, compares costs, and simulates elastic scaling.
@@ -77,7 +77,7 @@ User → Next.js Frontend → API Routes → Recommendation Engine and Cost Calc
 
 The frontend collects workload information. Backend API routes process the workload, calculate estimated costs, and generate recommendations. Saved scenarios are stored in Neon PostgreSQL.
 
-**Architecture Diagram:** Add your architecture diagram file here (PNG/PDF).
+**Architecture Diagram:** [View CloudWise Architecture Diagram](CloudWise_Architecture_Diagram.png)
 
 ## 5. REST API Documentation
 
