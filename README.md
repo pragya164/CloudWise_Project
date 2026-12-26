@@ -213,7 +213,7 @@ npm run build
 
 ## 11. AI Tool Declaration
 
-AI tools were used for assistance with understanding concepts, debugging, and improving documentation. The project implementation, testing, and final review were carried out by the student.
+AI tools, including ChatGPT and Google Antigravity, were used for assistance with understanding concepts, debugging, and improving documentation. The project implementation, testing, and final review were carried out by the student.
 
 ## 12. Student Declaration
 
