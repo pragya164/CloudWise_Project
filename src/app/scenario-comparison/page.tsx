@@ -4,20 +4,20 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 
+interface Estimate {
+  provider: string;
+  monthlyTotalInr: number;
+  recommendedService: string;
+}
+
 interface Scenario {
   id: string;
   label: string;
   workload: Record<string, unknown>;
-  estimates: {
-    provider: string;
-    monthlyTotalInr: number;
-    recommendedService: string;
-  }[];
-  recommendedProvider: string;
-  createdAt: string;
+  estimates: Estimate[];
+  recommended_provider: string;
+  created_at: string;
 }
-
-const STORAGE_KEY = "cloudwise:saved-scenarios";
 
 const providerNames: Record<string, string> = {
   "on-demand-iaas": "On-Demand IaaS",
@@ -37,20 +37,40 @@ const formatINR = (amount: number) =>
 export default function ScenarioComparisonPage() {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "[]"
-      );
+    async function loadScenarios() {
+      try {
+        setLoading(true);
 
-      if (Array.isArray(saved)) {
-        setScenarios(saved);
-        setSelectedIds(saved.slice(0, 2).map((item) => item.id));
+        const response = await fetch("/api/scenarios");
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+          throw new Error(
+            result.error || "Unable to load saved scenarios."
+          );
+        }
+
+        const data: Scenario[] = result.data || [];
+
+        setScenarios(data);
+        setSelectedIds(data.slice(0, 2).map((item) => item.id));
+        setError("");
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load saved scenarios."
+        );
+      } finally {
+        setLoading(false);
       }
-    } catch {
-      setScenarios([]);
     }
+
+    loadScenarios();
   }, []);
 
   const selectedScenarios = scenarios.filter((scenario) =>
@@ -71,6 +91,14 @@ export default function ScenarioComparisonPage() {
     });
   }
 
+  function getRecommendedCost(scenario: Scenario) {
+    const recommended = scenario.estimates?.find(
+      (item) => item.provider === scenario.recommended_provider
+    );
+
+    return recommended?.monthlyTotalInr ?? null;
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -83,15 +111,30 @@ export default function ScenarioComparisonPage() {
         <h2 className="text-lg font-semibold text-white">
           Select Scenarios
         </h2>
+
         <p className="mt-1 text-sm text-slate-400">
           Select up to two scenarios to compare.
         </p>
 
-        {scenarios.length === 0 ? (
+        {loading && (
+          <p className="mt-4 text-sm text-slate-300">
+            Loading scenarios from database...
+          </p>
+        )}
+
+        {!loading && error && (
+          <p className="mt-4 text-sm text-amber-300">
+            {error}
+          </p>
+        )}
+
+        {!loading && !error && scenarios.length === 0 && (
           <p className="mt-4 text-sm text-amber-300">
             No saved scenarios found. Save a scenario from Cost Comparison first.
           </p>
-        ) : (
+        )}
+
+        {!loading && !error && scenarios.length > 0 && (
           <div className="mt-4 space-y-3">
             {scenarios.map((scenario) => (
               <label
@@ -108,13 +151,15 @@ export default function ScenarioComparisonPage() {
                   onChange={() => toggleScenario(scenario.id)}
                   className="h-4 w-4 accent-indigo-500"
                 />
+
                 <span>
                   <span className="block font-medium">
                     {scenario.label}
                   </span>
+
                   <span className="text-xs text-slate-400">
-                    {providerNames[scenario.recommendedProvider] ||
-                      scenario.recommendedProvider}
+                    {providerNames[scenario.recommended_provider] ||
+                      scenario.recommended_provider}
                   </span>
                 </span>
               </label>
@@ -123,7 +168,7 @@ export default function ScenarioComparisonPage() {
         )}
       </section>
 
-      {selectedScenarios.length > 0 && (
+      {!loading && selectedScenarios.length > 0 && (
         <section className="overflow-x-auto rounded-2xl border border-slate-700 bg-[#0c162d] p-5">
           <h2 className="mb-4 text-lg font-semibold text-white">
             Comparison Results
@@ -133,6 +178,7 @@ export default function ScenarioComparisonPage() {
             <thead>
               <tr className="border-b border-slate-700 text-slate-400">
                 <th className="p-3">Details</th>
+
                 {selectedScenarios.map((scenario) => (
                   <th key={scenario.id} className="p-3">
                     {scenario.label}
@@ -143,27 +189,31 @@ export default function ScenarioComparisonPage() {
 
             <tbody className="text-slate-200">
               <tr className="border-b border-slate-800">
-                <td className="p-3 font-medium">Recommended Provider</td>
+                <td className="p-3 font-medium">
+                  Recommended Provider
+                </td>
+
                 {selectedScenarios.map((scenario) => (
                   <td key={scenario.id} className="p-3">
-                    {providerNames[scenario.recommendedProvider] ||
-                      scenario.recommendedProvider}
+                    {providerNames[scenario.recommended_provider] ||
+                      scenario.recommended_provider}
                   </td>
                 ))}
               </tr>
 
               <tr className="border-b border-slate-800">
                 <td className="p-3 font-medium">Monthly Cost</td>
+
                 {selectedScenarios.map((scenario) => {
-                  const recommended = scenario.estimates?.find(
-                    (item) =>
-                      item.provider === scenario.recommendedProvider
-                  );
+                  const cost = getRecommendedCost(scenario);
 
                   return (
-                    <td key={scenario.id} className="p-3 font-semibold text-emerald-300">
-                      {recommended
-                        ? formatINR(recommended.monthlyTotalInr)
+                    <td
+                      key={scenario.id}
+                      className="p-3 font-semibold text-emerald-300"
+                    >
+                      {cost !== null
+                        ? formatINR(cost)
                         : "Not available"}
                     </td>
                   );
@@ -172,6 +222,7 @@ export default function ScenarioComparisonPage() {
 
               <tr className="border-b border-slate-800">
                 <td className="p-3 font-medium">Storage (GB)</td>
+
                 {selectedScenarios.map((scenario) => (
                   <td key={scenario.id} className="p-3">
                     {String(
@@ -183,9 +234,10 @@ export default function ScenarioComparisonPage() {
 
               <tr>
                 <td className="p-3 font-medium">Saved On</td>
+
                 {selectedScenarios.map((scenario) => (
                   <td key={scenario.id} className="p-3">
-                    {new Date(scenario.createdAt).toLocaleString()}
+                    {new Date(scenario.created_at).toLocaleString()}
                   </td>
                 ))}
               </tr>
@@ -197,21 +249,17 @@ export default function ScenarioComparisonPage() {
               <h3 className="font-semibold text-white">
                 Monthly Cost Difference
               </h3>
+
               <p className="mt-2 text-sm text-slate-300">
-                {formatINR(
-                  Math.abs(
-                    (selectedScenarios[0].estimates?.find(
-                      (item) =>
-                        item.provider ===
-                        selectedScenarios[0].recommendedProvider
-                    )?.monthlyTotalInr ?? 0) -
-                      (selectedScenarios[1].estimates?.find(
-                        (item) =>
-                          item.provider ===
-                          selectedScenarios[1].recommendedProvider
-                      )?.monthlyTotalInr ?? 0)
-                  )
-                )}
+                {getRecommendedCost(selectedScenarios[0]) !== null &&
+                getRecommendedCost(selectedScenarios[1]) !== null
+                  ? formatINR(
+                      Math.abs(
+                        getRecommendedCost(selectedScenarios[0])! -
+                          getRecommendedCost(selectedScenarios[1])!
+                      )
+                    )
+                  : "Not available"}
               </p>
             </div>
           )}

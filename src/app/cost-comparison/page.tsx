@@ -7,8 +7,6 @@ import { ChartCard } from "@/components/charts/ChartCard";
 import { loadSubmittedWorkload } from "@/lib/workload-storage";
 import type { EstimateResponse } from "@/types";
 
-const STORAGE_KEY = "cloudwise:saved-scenarios";
-
 const providerNames: Record<string, string> = {
   "on-demand-iaas": "On-Demand IaaS",
   "reserved-iaas": "Reserved IaaS",
@@ -29,6 +27,7 @@ export default function CostComparisonPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const calculateCosts = useCallback(async () => {
     setLoading(true);
@@ -78,10 +77,13 @@ export default function CostComparisonPage() {
     void calculateCosts();
   }, [calculateCosts]);
 
-  function saveScenario() {
-    if (!result) return;
+  async function saveScenario() {
+    if (!result || saving) return;
 
     try {
+      setSaving(true);
+      setSaveMessage("");
+
       const workload = loadSubmittedWorkload();
 
       if (!workload) {
@@ -89,28 +91,36 @@ export default function CostComparisonPage() {
         return;
       }
 
-      const existing = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "[]"
-      );
+      const response = await fetch("/api/scenarios", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          label: `Scenario ${new Date().toLocaleString()}`,
+          workload,
+          estimates: result.estimates,
+          recommendedProvider: result.recommendedProvider,
+        }),
+      });
 
-      const scenario = {
-        id: crypto.randomUUID(),
-        label: `Scenario ${new Date().toLocaleString()}`,
-        workload,
-        estimates: result.estimates,
-        recommendedProvider: result.recommendedProvider,
-        createdAt: new Date().toISOString(),
-      };
+      const payload = await response.json();
 
-      const updated = [
-        scenario,
-        ...(Array.isArray(existing) ? existing : []),
-      ];
+      if (!response.ok || !payload.ok) {
+        throw new Error(
+          payload.error || "Unable to save scenario."
+        );
+      }
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       setSaveMessage("Scenario saved successfully!");
-    } catch {
-      setSaveMessage("Unable to save scenario. Please try again.");
+    } catch (err) {
+      setSaveMessage(
+        err instanceof Error
+          ? err.message
+          : "Unable to save scenario. Please try again."
+      );
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -148,6 +158,7 @@ export default function CostComparisonPage() {
             <p className="text-sm text-emerald-300">
               Recommended Cloud Model
             </p>
+
             <h2 className="mt-2 text-2xl font-bold text-white">
               {providerNames[result.recommendedProvider] ||
                 result.recommendedProvider}
@@ -239,6 +250,7 @@ export default function CostComparisonPage() {
                           <p className="text-slate-300">
                             {item.category}
                           </p>
+
                           {item.note && (
                             <p className="mt-1 text-xs text-slate-500">
                               {item.note}
@@ -265,21 +277,23 @@ export default function CostComparisonPage() {
           </ChartCard>
 
           <p className="text-xs text-slate-500">
-            Calculated using the fictional ABES Cloud rate card. These are
-            estimates, not real-world cloud provider prices.
+            Calculated using the fictional ABES Cloud rate card.
+            These are estimates, not real-world cloud provider prices.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={saveScenario}
-              className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+              disabled={saving}
+              className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Save Scenario
+              {saving ? "Saving..." : "Save Scenario"}
             </button>
 
             <button
               onClick={calculateCosts}
-              className="rounded-lg border border-slate-600 px-5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+              disabled={loading}
+              className="rounded-lg border border-slate-600 px-5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-60"
             >
               Recalculate Costs
             </button>

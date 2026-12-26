@@ -7,30 +7,77 @@ import { PageHeader } from "@/components/ui/PageHeader";
 interface Scenario {
   id: string;
   label: string;
-  recommendedProvider: string;
-  createdAt: string;
+  recommended_provider: string;
+  created_at: string;
 }
-
-const STORAGE_KEY = "cloudwise:saved-scenarios";
 
 export default function SavedScenariosPage() {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadScenarios() {
+    try {
+      setLoading(true);
+      const response = await fetch("/api/scenarios");
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || "Unable to load scenarios.");
+      }
+
+      setScenarios(result.data);
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to load scenarios."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        setScenarios(JSON.parse(saved));
-      }
-    } catch {
-      console.error("Unable to load saved scenarios");
-    }
+    loadScenarios();
   }, []);
 
-  function deleteScenario(id: string) {
-    const updated = scenarios.filter((item) => item.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    setScenarios(updated);
+  async function deleteScenario(id: string) {
+    if (!window.confirm("Are you sure you want to delete this scenario?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/scenarios", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || "Unable to delete scenario.");
+      }
+
+      setScenarios((previous) =>
+        previous.filter((item) => item.id !== id)
+      );
+    } catch (err) {
+      alert(
+        err instanceof Error ? err.message : "Unable to delete scenario."
+      );
+    }
+  }
+
+  async function shareScenario(id: string) {
+    const link = `${window.location.origin}/scenario/${id}`;
+
+    try {
+      await navigator.clipboard.writeText(link);
+      alert("Shareable link copied!");
+    } catch {
+      window.prompt("Copy this shareable link:", link);
+    }
   }
 
   return (
@@ -38,10 +85,24 @@ export default function SavedScenariosPage() {
       <PageHeader
         badge="Section 5"
         title="Saved Scenarios"
-        description="View and manage your saved cloud workload scenarios."
+        description="View, share and manage your saved cloud workload scenarios."
       />
 
-      {scenarios.length === 0 ? (
+      {loading && <p>Loading saved scenarios...</p>}
+
+      {error && (
+        <div className="rounded-xl border p-5 text-red-600">
+          {error}
+          <button
+            onClick={loadScenarios}
+            className="ml-3 underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && scenarios.length === 0 && (
         <div className="rounded-xl border p-8 text-center">
           <h2 className="text-lg font-semibold">
             No saved scenarios yet
@@ -50,29 +111,40 @@ export default function SavedScenariosPage() {
             Save a workload from Cost Comparison to see it here.
           </p>
         </div>
-      ) : (
+      )}
+
+      {!loading && !error && scenarios.length > 0 && (
         <div className="space-y-4">
           {scenarios.map((scenario) => (
             <div
               key={scenario.id}
-              className="flex items-center justify-between rounded-xl border p-5"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5"
             >
               <div>
                 <h2 className="font-semibold">{scenario.label}</h2>
                 <p className="text-sm text-gray-500">
-                  Recommended: {scenario.recommendedProvider}
+                  Recommended: {scenario.recommended_provider}
                 </p>
                 <p className="text-xs text-gray-400">
-                  {new Date(scenario.createdAt).toLocaleString()}
+                  {new Date(scenario.created_at).toLocaleString()}
                 </p>
               </div>
 
-              <button
-                onClick={() => deleteScenario(scenario.id)}
-                className="rounded-lg border px-4 py-2 text-sm hover:bg-red-50"
-              >
-                Delete
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => shareScenario(scenario.id)}
+                  className="rounded-lg border px-4 py-2 text-sm hover:bg-blue-50"
+                >
+                  Share
+                </button>
+
+                <button
+                  onClick={() => deleteScenario(scenario.id)}
+                  className="rounded-lg border px-4 py-2 text-sm hover:bg-red-50"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           ))}
         </div>

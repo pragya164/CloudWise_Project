@@ -1,3 +1,4 @@
+
 /**
  * Standard JSON envelope returned by CloudWise API routes.
  */
@@ -21,4 +22,7 @@ export interface HealthCheckResponse {
   /** Indicates whether DATABASE_URL is configured without exposing its value. */
   databaseConfigured: boolean;
   timestamp: string;
+  roll_no: string;
+  problem: string;
+  commit: string;
 }
