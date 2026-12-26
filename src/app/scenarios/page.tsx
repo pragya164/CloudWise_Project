@@ -70,7 +70,7 @@ export default function SavedScenariosPage() {
   }
 
   async function shareScenario(id: string) {
-    const link = `${window.location.origin}/scenario/${id}`;
+    const link = `${window.location.origin}/scenarios/${id}`;
 
     try {
       await navigator.clipboard.writeText(link);
